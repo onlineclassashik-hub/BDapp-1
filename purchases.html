@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>BizInventory – Purchases</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      
+    <aside class="sidebar">
+      <div class="sidebar__header">
+        <span class="logo">BizInventory</span>
+      </div>
+      <nav class="sidebar__nav">
+        <a href="index.html" class="sidebar__link">Dashboard</a>
+        <a href="products.html" class="sidebar__link">Products</a>
+        <a href="inventory.html" class="sidebar__link">Inventory</a>
+        <a href="purchases.html" class="sidebar__link sidebar__link--active">Purchases</a>
+        <a href="sales.html" class="sidebar__link">Sales</a>
+      </nav>
+      <div class="sidebar__footer">
+        <small>&copy; <span id="year"></span> BizInventory</small>
+      </div>
+    </aside>
+    
+      <div class="main">
+        
+    <header class="topbar">
+      <h1 class="topbar__title">Purchases</h1>
+      <div class="topbar__user">
+        <div class="topbar__user-info">
+          <span class="topbar__user-name">Demo User</span>
+          <span class="topbar__user-email">demo@company.com</span>
+        </div>
+        <div class="topbar__avatar">DU</div>
+      </div>
+    </header>
+    
+        <main class="content">
+
+          <section class="section">
+            <div class="section__header">
+              <h2 class="section__title">Purchase Orders</h2>
+              <button class="btn btn--primary" type="button">+ New Purchase Order (UI only)</button>
+            </div>
+            <div class="card">
+              <div class="toolbar">
+                <div class="toolbar__item">
+                  <label class="field">
+                    <span class="field__label">Status (UI only)</span>
+                    <select class="field__input" id="po-status-filter">
+                      <option value="">All</option>
+                      <option value="draft">Draft</option>
+                      <option value="ordered">Ordered</option>
+                      <option value="received">Received</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>PO Number</th>
+                      <th>Supplier</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="purchases-body">
+                    <tr>
+                      <td colspan="5">Loading purchase orders...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+        </main>
+      </div>
+    </div>
+    
+    <script>
+      const yearEl = document.getElementById('year');
+      if (yearEl) { yearEl.textContent = new Date().getFullYear(); }
+    </script>
+    
+    
+    <script>
+      const API_URL_PURCHASES =
+        'https://script.google.com/macros/s/AKfycbzdNEPSRzxpjhaC6nlf0sYBiu1TVDSJ25qeaj_AmfW4dJ_9VQ_18F2jtoeTj4OwVrl-/exec?action=listPurchases';
+
+      let allPurchases = [];
+
+      async function loadPurchases() {
+        const tbody = document.getElementById('purchases-body');
+        try {
+          const res = await fetch(API_URL_PURCHASES);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+
+          const text = await res.text();
+          let json;
+          try {
+            json = JSON.parse(text);
+          } catch (e) {
+            console.error('Failed to parse JSON from Apps Script (purchases):', text);
+            throw e;
+          }
+
+          allPurchases = json.data || [];
+          applyPurchaseFilters();
+        } catch (err) {
+          console.error('Error loading purchases:', err);
+          if (tbody) {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="5">Failed to load purchase orders from Google Sheets.</td>
+              </tr>
+            `;
+          }
+        }
+      }
+
+      function applyPurchaseFilters() {
+        const statusFilter = document.getElementById('po-status-filter');
+        const status = (statusFilter?.value || '').toLowerCase();
+
+        const filtered = allPurchases.filter(po => {
+          if (!status) return true;
+          const s = (po.status || '').toString().toLowerCase();
+          return s === status;
+        });
+
+        renderPurchases(filtered);
+      }
+
+      function renderPurchases(rows) {
+        const tbody = document.getElementById('purchases-body');
+        if (!tbody) return;
+
+        if (!rows.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="5">No purchase orders found.</td>
+            </tr>
+          `;
+          return;
+        }
+
+        const html = rows.map(po => {
+          const status = (po.status || '').toString().toLowerCase();
+          let badge;
+          if (status === 'ordered') badge = '<span class="badge badge--info">Ordered</span>';
+          else if (status === 'received') badge = '<span class="badge badge--success">Received</span>';
+          else badge = '<span class="badge badge--muted">Draft</span>';
+
+          const total = Number(po.total || 0);
+          return `
+            <tr>
+              <td>${po.po_number || po.po || po.id || ''}</td>
+              <td>${po.supplier || ''}</td>
+              <td>${po.date || ''}</td>
+              <td>${badge}</td>
+              <td>$${total.toFixed(2)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.innerHTML = html;
+      }
+
+      function setupPurchaseFilters() {
+        const statusFilter = document.getElementById('po-status-filter');
+        if (statusFilter) statusFilter.addEventListener('change', applyPurchaseFilters);
+      }
+
+      (function initPurchasesPage() {
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', () => {
+            setupPurchaseFilters();
+            loadPurchases();
+          });
+        } else {
+          setupPurchaseFilters();
+          loadPurchases();
+        }
+      })();
+    </script>
+
+  </body>
+</html>

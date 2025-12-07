@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>BizInventory – Inventory</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      
+    <aside class="sidebar">
+      <div class="sidebar__header">
+        <span class="logo">BizInventory</span>
+      </div>
+      <nav class="sidebar__nav">
+        <a href="index.html" class="sidebar__link">Dashboard</a>
+        <a href="products.html" class="sidebar__link">Products</a>
+        <a href="inventory.html" class="sidebar__link sidebar__link--active">Inventory</a>
+        <a href="purchases.html" class="sidebar__link">Purchases</a>
+        <a href="sales.html" class="sidebar__link">Sales</a>
+      </nav>
+      <div class="sidebar__footer">
+        <small>&copy; <span id="year"></span> BizInventory</small>
+      </div>
+    </aside>
+    
+      <div class="main">
+        
+    <header class="topbar">
+      <h1 class="topbar__title">Inventory</h1>
+      <div class="topbar__user">
+        <div class="topbar__user-info">
+          <span class="topbar__user-name">Demo User</span>
+          <span class="topbar__user-email">demo@company.com</span>
+        </div>
+        <div class="topbar__avatar">DU</div>
+      </div>
+    </header>
+    
+        <main class="content">
+
+          <section class="section">
+            <h2 class="section__title">Inventory by Warehouse</h2>
+            <div class="card">
+              <div class="toolbar">
+                <div class="toolbar__item">
+                  <label class="field">
+                    <span class="field__label">Warehouse (UI only)</span>
+                    <input id="inv-warehouse-filter" type="text" class="field__input" placeholder="Filter by warehouse" />
+                  </label>
+                </div>
+                <div class="toolbar__item">
+                  <label class="field">
+                    <span class="field__label">Search product</span>
+                    <input id="inv-search-input" type="text" class="field__input" placeholder="Product name or SKU" />
+                  </label>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Warehouse</th>
+                      <th>Quantity</th>
+                      <th>Min Quantity</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inventory-body">
+                    <tr>
+                      <td colspan="5">Loading inventory...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+        </main>
+      </div>
+    </div>
+    
+    <script>
+      const yearEl = document.getElementById('year');
+      if (yearEl) { yearEl.textContent = new Date().getFullYear(); }
+    </script>
+    
+    
+    <script>
+      const API_URL_INVENTORY =
+        'https://script.google.com/macros/s/AKfycbzdNEPSRzxpjhaC6nlf0sYBiu1TVDSJ25qeaj_AmfW4dJ_9VQ_18F2jtoeTj4OwVrl-/exec?action=listInventory';
+
+      let allInventory = [];
+
+      async function loadInventory() {
+        const tbody = document.getElementById('inventory-body');
+        try {
+          const res = await fetch(API_URL_INVENTORY);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+
+          const text = await res.text();
+          let json;
+          try {
+            json = JSON.parse(text);
+          } catch (e) {
+            console.error('Failed to parse JSON from Apps Script (inventory):', text);
+            throw e;
+          }
+
+          const rows = json.data || [];
+          allInventory = rows;
+          applyInventoryFilters();
+        } catch (err) {
+          console.error('Error loading inventory:', err);
+          if (tbody) {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="5">Failed to load inventory from Google Sheets.</td>
+              </tr>
+            `;
+          }
+        }
+      }
+
+      function applyInventoryFilters() {
+        const searchInput = document.getElementById('inv-search-input');
+        const whFilter = document.getElementById('inv-warehouse-filter');
+
+        const q = (searchInput?.value || '').toLowerCase();
+        const wh = (whFilter?.value || '').toLowerCase();
+
+        const filtered = allInventory.filter(r => {
+          const name = (r.product_name || r.product || '').toString().toLowerCase();
+          const sku = (r.sku || '').toString().toLowerCase();
+          const whName = (r.warehouse || '').toString().toLowerCase();
+
+          if (q && !(name.includes(q) || sku.includes(q))) return false;
+          if (wh && !whName.includes(wh)) return false;
+
+          return true;
+        });
+
+        renderInventory(filtered);
+      }
+
+      function renderInventory(rows) {
+        const tbody = document.getElementById('inventory-body');
+        if (!tbody) return;
+
+        if (!rows.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="5">No inventory records found.</td>
+            </tr>
+          `;
+          return;
+        }
+
+        const html = rows.map(r => {
+          const qty = Number(r.quantity || 0);
+          const minQty = Number(r.min_quantity || 0);
+          const isLow = qty < minQty;
+          const badge = isLow
+            ? '<span class="badge badge--danger">Low</span>'
+            : '<span class="badge badge--success">OK</span>';
+          return `
+            <tr>
+              <td>${r.product_name || r.product || ''}</td>
+              <td>${r.warehouse || ''}</td>
+              <td>${qty}</td>
+              <td>${minQty}</td>
+              <td>${badge}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.innerHTML = html;
+      }
+
+      function setupInventoryFilters() {
+        const searchInput = document.getElementById('inv-search-input');
+        const whFilter = document.getElementById('inv-warehouse-filter');
+        if (searchInput) searchInput.addEventListener('input', applyInventoryFilters);
+        if (whFilter) whFilter.addEventListener('input', applyInventoryFilters);
+      }
+
+      (function initInventoryPage() {
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', () => {
+            setupInventoryFilters();
+            loadInventory();
+          });
+        } else {
+          setupInventoryFilters();
+          loadInventory();
+        }
+      })();
+    </script>
+
+  </body>
+</html>

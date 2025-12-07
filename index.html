@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>BizInventory – Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      
+    <aside class="sidebar">
+      <div class="sidebar__header">
+        <span class="logo">BizInventory</span>
+      </div>
+      <nav class="sidebar__nav">
+        <a href="index.html" class="sidebar__link sidebar__link--active">Dashboard</a>
+        <a href="products.html" class="sidebar__link">Products</a>
+        <a href="inventory.html" class="sidebar__link">Inventory</a>
+        <a href="purchases.html" class="sidebar__link">Purchases</a>
+        <a href="sales.html" class="sidebar__link">Sales</a>
+      </nav>
+      <div class="sidebar__footer">
+        <small>&copy; <span id="year"></span> BizInventory</small>
+      </div>
+    </aside>
+    
+      <div class="main">
+        
+    <header class="topbar">
+      <h1 class="topbar__title">Dashboard</h1>
+      <div class="topbar__user">
+        <div class="topbar__user-info">
+          <span class="topbar__user-name">Demo User</span>
+          <span class="topbar__user-email">demo@company.com</span>
+        </div>
+        <div class="topbar__avatar">DU</div>
+      </div>
+    </header>
+    
+        <main class="content">
+
+          <section class="section">
+            <h2 class="section__title">Overview</h2>
+            <div class="grid grid--3">
+              <div class="card">
+                <h3 class="card__title">Total Products</h3>
+                <p class="card__value">128</p>
+                <p class="card__hint">Active products in catalog</p>
+              </div>
+              <div class="card">
+                <h3 class="card__title">Stock Value (Cost)</h3>
+                <p class="card__value">$42,350.00</p>
+                <p class="card__hint">Across all warehouses</p>
+              </div>
+              <div class="card">
+                <h3 class="card__title">Low Stock Items</h3>
+                <p class="card__value card__value--danger">7</p>
+                <p class="card__hint">Below minimum threshold</p>
+              </div>
+            </div>
+          </section>
+
+        </main>
+      </div>
+    </div>
+    
+    <script>
+      const yearEl = document.getElementById('year');
+      if (yearEl) { yearEl.textContent = new Date().getFullYear(); }
+    </script>
+    
+    
+  </body>
+</html>
